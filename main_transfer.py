@@ -29,7 +29,7 @@ def main():
     final_cfg = deep_merge(deep_merge(copy.deepcopy(defaults), file_cfg), cli_cfg)
 
     # Normalize booleans if given as strings
-    for k in ["use_film", "film_share", "use_adapter", "freeze_backbone", "freeze_head", "use_amp"]:
+    for k in ["use_film", "film_share", "use_adapter", "freeze_backbone", "freeze_head", "use_amp", "use_wandb"]:
         if k in final_cfg and final_cfg[k] is not None:
             final_cfg[k] = coerce_bool(final_cfg[k])
 

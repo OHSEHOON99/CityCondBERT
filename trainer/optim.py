@@ -29,7 +29,7 @@ def configure_optimizer(model, base_lr, location_embedding_lr=None,
               f"location={location_embedding_lr:g}, wd={weight_decay}")
         return opt
 
-    # Fallback (이 경로는 이전과 동일)
+    # Fallback for models without custom parameter groups.
     base_params, location_params = [], []
     for name, p in model.named_parameters():
         if not p.requires_grad:

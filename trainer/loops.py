@@ -264,7 +264,8 @@ def train_model(model, optimizer, train_loader, val_loader, num_epochs, device, 
     patience = 5
     os.makedirs(run_dir, exist_ok=True)
 
-    wandb.watch(model, log="all", log_freq=100)
+    if wandb.run is not None:
+        wandb.watch(model, log="all", log_freq=100)
 
     for epoch in range(num_epochs):
         # Update α per epoch if using combo loss
@@ -383,10 +384,8 @@ def train_model(model, optimizer, train_loader, val_loader, num_epochs, device, 
             base_train_log["train/alpha"] = criterion.alpha
             base_val_log["val/alpha"] = criterion.alpha
 
-        try:
+        if wandb.run is not None:
             wandb.log({**base_train_log, **base_val_log, **avg_train_aux, **avg_val_aux})
-        except Exception:
-            pass
 
         log_epoch_metrics(
             epoch=epoch,
@@ -398,16 +397,17 @@ def train_model(model, optimizer, train_loader, val_loader, num_epochs, device, 
         )
 
         # === Feature codebook visualization (optional) ===
-        for fname in ["day", "time", "location"]:
-            emb_np, ids_np = compute_feature_codebook(model, fname, device)
-            if emb_np is None:
-                continue
-            log_codebook_tsne(fname, emb_np, ids_np, epoch)
-            log_codebook_heatmap(fname, emb_np, epoch)
+        if wandb.run is not None:
+            for fname in ["day", "time", "location"]:
+                emb_np, ids_np = compute_feature_codebook(model, fname, device)
+                if emb_np is None:
+                    continue
+                log_codebook_tsne(fname, emb_np, ids_np, epoch)
+                log_codebook_heatmap(fname, emb_np, epoch)
 
-        emb_np, ids_np = compute_feature_codebook(model, "delta", device, delta_max=2000, delta_steps=256)
-        if emb_np is not None:
-            log_codebook_tsne("delta", emb_np, ids_np, epoch)
+            emb_np, ids_np = compute_feature_codebook(model, "delta", device, delta_max=2000, delta_steps=256)
+            if emb_np is not None:
+                log_codebook_tsne("delta", emb_np, ids_np, epoch)
 
         # === Early stopping based on GEO-BLEU ===
         metric = avg_val_geobl if math.isfinite(avg_val_geobl) else float("-inf")

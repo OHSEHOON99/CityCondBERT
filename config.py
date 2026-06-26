@@ -1,3 +1,6 @@
+import os
+
+
 # config.py
 # ---------------------------------------
 # Constants
@@ -64,10 +67,10 @@ def base_defaults(task=None):
         "device": 0,
         "seed": 42,
         "city": "ALL",
-        "base_path": "/home/sehoon/Desktop/0829_transfer",
+        "base_path": os.environ.get("CITYCONDBERT_BASE_PATH", "."),
         "mode": "train",
         "model_name": None,
-        "wandb_api_key": "",
+        "use_wandb": False,
         "wandb_project": "ACM SIGSPATIAL Cup 2025",
 
         # ===== Data =====
@@ -187,7 +190,7 @@ def assemble_config(task, file_cfg, cli_cfg, normalize_bools=True):
     deep_merge(cfg, cli_cfg or {})
 
     if normalize_bools:
-        for k in ["use_film", "film_share", "use_adapter", "freeze_backbone", "freeze_head", "use_amp"]:
+        for k in ["use_film", "film_share", "use_adapter", "freeze_backbone", "freeze_head", "use_amp", "use_wandb"]:
             if k in cfg and cfg[k] is not None:
                 cfg[k] = coerce_bool(cfg[k])
 
