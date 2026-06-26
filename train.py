@@ -68,21 +68,21 @@ def train(cfg, model, train_loader, val_loader, device, num_classes):
 
     run_name = f"{prefix}-{model.__class__.__name__}-{ts}"
 
-    # W&B
-    if cfg.get("wandb_api_key", ""):
-        wandb.login(key=cfg["wandb_api_key"])
-    wandb.init(
-        project=cfg.get("wandb_project", "ACM SIGSPATIAL Cup 2025"),
-        dir=os.path.join(cfg["base_path"], "wandb"),
-        name=run_name,
-        config={
-            **cfg,
-            "run_name": run_name,
-            "canonical_config": canonical_config,
-            "loss_name": loss_name,
-            "loss_kwargs": loss_kwargs,
-        },
-    )
+    # W&B is optional. If enabled, authentication is handled by the
+    # WANDB_API_KEY environment variable or an existing wandb login.
+    if bool(cfg.get("use_wandb", False)):
+        wandb.init(
+            project=cfg.get("wandb_project", "ACM SIGSPATIAL Cup 2025"),
+            dir=os.path.join(cfg["base_path"], "wandb"),
+            name=run_name,
+            config={
+                **cfg,
+                "run_name": run_name,
+                "canonical_config": canonical_config,
+                "loss_name": loss_name,
+                "loss_kwargs": loss_kwargs,
+            },
+        )
 
     # Paths
     run_dir = os.path.join(cfg["base_path"], "checkpoints", run_name)
@@ -101,7 +101,7 @@ def train(cfg, model, train_loader, val_loader, device, num_classes):
             "entity": getattr(run, "entity", None),
             "name": run.name,
             "url": run.url,
-        },
+        } if run is not None else None,
         "created_at": datetime.now().isoformat(),
     }
     with open(os.path.join(run_dir, "run_meta.json"), "w") as f:

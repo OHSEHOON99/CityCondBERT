@@ -33,7 +33,7 @@ def main():
     cli_cfg = args_to_dict(args)
     cfg = deep_merge(deep_merge(copy.deepcopy(defaults), file_cfg), cli_cfg)
 
-    for k in ["use_film", "film_share", "use_adapter", "freeze_backbone", "freeze_head", "use_amp", "mask_only"]:
+    for k in ["use_film", "film_share", "use_adapter", "freeze_backbone", "freeze_head", "use_amp", "use_wandb", "mask_only"]:
         if k in cfg and cfg[k] is not None:
             cfg[k] = coerce_bool(cfg[k])
 
@@ -91,20 +91,21 @@ def main():
             print("[Predict] No test_loader available. Skipping test evaluation.")
             return
 
-        # Resume W&B run by timestamp inferred from run directory name
-        wandb_dir = os.path.join(base_path, "wandb")
-        target_run_name = cfg["model_name"]
-        try:
-            resume_wandb_by_timestamp(
-                wandb_dir=wandb_dir,
-                target_run_name=target_run_name,
-                project=cfg.get("wandb_project", "ACM SIGSPATIAL Cup 2025"),
-                entity=None,
-                tolerance_sec=5,
-            )
-            print(f"[W&B] Resumed run for name≈{target_run_name}")
-        except Exception as e:
-            print(f"[W&B] Resume failed: {e}")
+        # Resume W&B only when explicitly requested.
+        if bool(cfg.get("use_wandb", False)):
+            wandb_dir = os.path.join(base_path, "wandb")
+            target_run_name = cfg["model_name"]
+            try:
+                resume_wandb_by_timestamp(
+                    wandb_dir=wandb_dir,
+                    target_run_name=target_run_name,
+                    project=cfg.get("wandb_project", "ACM SIGSPATIAL Cup 2025"),
+                    entity=None,
+                    tolerance_sec=5,
+                )
+                print(f"[W&B] Resumed run for name≈{target_run_name}")
+            except Exception as e:
+                print(f"[W&B] Resume failed: {e}")
 
         geobleu, dtw, acc = predict(
             model=model,

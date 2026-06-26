@@ -9,6 +9,17 @@ def parse_tuple(s):
         raise argparse.ArgumentTypeError("Expected format: '(32,64,128)'")
 
 
+def add_wandb_args(parser):
+    parser.add_argument(
+        "--use_wandb",
+        type=str,
+        choices=["true", "false"],
+        default=None,
+        help="Enable Weights & Biases logging. Use WANDB_API_KEY from the environment if authentication is required.",
+    )
+    parser.add_argument("--wandb_project", type=str, default=None)
+
+
 def get_pretrain_parser():
     p = argparse.ArgumentParser(description='Pretrain CityCondBERT with canonical config.')
 
@@ -19,15 +30,14 @@ def get_pretrain_parser():
     p.add_argument('--device', type=int, default=None)
     p.add_argument('--seed', type=int, default=None)
     p.add_argument('--base_path', type=str, default=None)
-    p.add_argument('--wandb_api_key', type=str, default=None)
-    p.add_argument('--wandb_project', type=str, default=None)
+    add_wandb_args(p)
 
     # Data
     p.add_argument('--split_ratio', type=parse_tuple, default=None)
     p.add_argument('--batch_size', type=int, default=None)
     p.add_argument('--subsample', action='store_true')
     p.add_argument('--subsample_number', type=int, default=None)
-    p.add_argument('--mask_days', type=int, default=None)
+    p.add_argument('--mask_days', type=parse_tuple, default=None)
 
     # Model (BERT backbone)
     p.add_argument('--hidden_size', type=int, default=None)
@@ -91,15 +101,14 @@ def get_transfer_parser():
     p.add_argument("--city", type=str, required=True, help="Target city for transfer (A|B|C|D)")
     p.add_argument("--model_name", type=str, required=True,
                    help="Pretrained checkpoint dir name under checkpoints/")
-    p.add_argument("--wandb_api_key", type=str, default=None)
-    p.add_argument("--wandb_project", type=str, default=None)
+    add_wandb_args(p)
 
     # Data
     p.add_argument("--split_ratio", type=parse_tuple, default=None)
     p.add_argument("--batch_size", type=int, default=None)
     p.add_argument("--subsample", action="store_true")
     p.add_argument("--subsample_number", type=int, default=None)
-    p.add_argument("--mask_days", type=int, default=None)
+    p.add_argument("--mask_days", type=parse_tuple, default=None)
 
     # Optimizer / training
     p.add_argument("--lr", type=float, default=None)
@@ -134,9 +143,11 @@ def get_predict_parser():
     p.add_argument("--city", type=str, help="Target city (A|B|C|D)")
     p.add_argument("--model_name", type=str, required=True,
                    help="Checkpoint dir name under checkpoints/")
+    add_wandb_args(p)
 
     # Optional overrides
     p.add_argument("--batch_size", type=int, default=None, help="Override batch size for mask loader")
+    p.add_argument("--mask_only", type=str, choices=["true", "false"], default=None)
     p.add_argument("--output_dir", type=str, default=None,
                    help="Override output dir (default: <ckpt_dir>/results)")
     return p

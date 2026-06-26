@@ -220,31 +220,113 @@ We evaluate our approach on the four benchmark cities (A–D), comparing against
 
 ---
 
-## 5. Running
+## 5. Installation
 
-The pipeline is organized into three main entry points:  
-
-- **`main_pretrain.py`** – trains a shared encoder on all cities jointly (multi-city pretraining).  
-- **`main_transfer.py`** – loads pretrained weights and finetunes the model on a specific target city (per-city adaptation).  
-- **`main_mask.py`** – performs masked prediction and evaluates the model, saving metrics and CSV outputs.
+Use a virtual environment and install the Python dependencies:
 
 ```bash
-{run_dir}/
-├── config.json     # snapshot of parameters at training start
-├── run_meta.json   # metadata (seed, host, timings)
-├── train_log.txt   # per-epoch training/validation logs
-├── bert_best.pth   # best checkpoint (by validation GEO-BLEU)
-├── bert_final.pth  # final checkpoint (last epoch)
-├── results/
-│   ├── test/       # per-city token-level predictions (CSV)
-│   ├── metric/     # per-city UID-level evaluation (CSV)
-│   ├── mask/       # submission-style masked recovery outputs
-│   └── summary.txt # aggregated global + per-city metrics
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
+
+Install the PyTorch build that matches your CUDA environment if the default `torch` package is not appropriate for your machine.
+
+## 6. Data and Artifacts
+
+The official challenge dataset is available through the Zenodo record **SIGSPATIAL GISCUP 2025 Human Mobility Prediction Challenge**:
+
+https://doi.org/10.5281/zenodo.15313913
+
+The Zenodo record is publicly visible, while the files are restricted-access challenge data. Request access and follow the dataset terms through Zenodo and the official GIS Cup page.
+
+Expected local workspace layout:
+
+```bash
+workspace/
+├── data/
+│   ├── city_A_*.csv
+│   ├── city_B_*.csv
+│   ├── city_C_*.csv
+│   └── city_D_*.csv
+├── checkpoints/
+├── results/
+└── wandb/
+```
+
+This repository does not intentionally store raw challenge data, trained checkpoints, prediction CSVs, W&B run directories, or generated logs. See `DATA_POLICY.md` for the artifact policy.
+
+## 7. Running
+
+The pipeline is organized into three entry points:
+
+- **`main_pretrain.py`** trains a shared encoder on all cities jointly.
+- **`main_transfer.py`** loads pretrained weights and finetunes on a target city.
+- **`main_predict.py`** evaluates a checkpoint and writes masked recovery outputs.
+
+Set the workspace either with `--base_path` or the `CITYCONDBERT_BASE_PATH` environment variable:
+
+```bash
+export CITYCONDBERT_BASE_PATH=/path/to/workspace
+```
+
+Pretrain on all cities:
+
+```bash
+python main_pretrain.py \
+  --base_path "$CITYCONDBERT_BASE_PATH" \
+  --device 0 \
+  --batch_size 8
+```
+
+Finetune from a pretrained checkpoint:
+
+```bash
+python main_transfer.py \
+  --base_path "$CITYCONDBERT_BASE_PATH" \
+  --city B \
+  --model_name pretrain-CityCondBERT-YYYYMMDD_HHMMSS \
+  --device 0
+```
+
+Evaluate or generate masked prediction outputs:
+
+```bash
+python main_predict.py \
+  --base_path "$CITYCONDBERT_BASE_PATH" \
+  --city B \
+  --model_name transfer-B-CityCondBERT-YYYYMMDD_HHMMSS \
+  --mask_only true
+```
+
+Weights & Biases logging is disabled by default. To enable it, authenticate through the environment and pass `--use_wandb true`:
+
+```bash
+export WANDB_API_KEY="your-wandb-key"
+python main_pretrain.py --base_path "$CITYCONDBERT_BASE_PATH" --use_wandb true
+```
+
+Each training run writes artifacts under `checkpoints/{run_name}/`:
+
+```bash
+checkpoints/{run_name}/
+├── config.json
+├── run_meta.json
+├── train_log.txt
+├── bert_best.pth
+├── bert_final.pth
+└── results/
+    ├── test/
+    ├── metric/
+    ├── mask/
+    └── summary.txt
+```
+
+Generated artifacts should remain local unless a checkpoint or example result is deliberately released with provenance.
 
 ---
 
-## 7. References
+## 8. References
 
 [<a id="ref1">1</a>] He, H., Luo, H., & Wang, Q. R. (2024, October). **ST-MoE-BERT: A Spatial-Temporal Mixture-of-Experts Framework for Long-Term Cross-City Mobility Prediction.** In *Proceedings of the 2nd ACM SIGSPATIAL International Workshop on Human Mobility Prediction Challenge* (pp. 10–15).  
 
